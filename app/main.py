@@ -1,4 +1,5 @@
 import argparse
+from asyncio import subprocess
 import os
 import sys
 import json
@@ -48,6 +49,24 @@ write_file = {
   }
 }
 
+bash_tool = {
+  "type": "function",
+  "function": {
+    "name": "Bash",
+    "description": "Execute a shell command",
+    "parameters": {
+      "type": "object",
+      "required": ["command"],
+      "properties": {
+        "command": {
+          "type": "string",
+          "description": "The command to execute"
+        }
+      }
+    }
+  }
+}
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -64,7 +83,7 @@ def main():
         chat = client.chat.completions.create(
             model="anthropic/claude-haiku-4.5",
             messages=messages,
-            tools = [read_file, write_file]
+            tools = [read_file, write_file, bash_tool]
         )
 
         if not chat.choices or len(chat.choices) == 0:
@@ -106,6 +125,16 @@ def main():
                         "role": "tool", 
                         "tool_call_id": tool_call.id, 
                         "content": f"Wrote to {file_path}"
+                    })
+                elif tool_call.function.name == "Bash":
+                    arguments = tool_call.function.arguments
+                    j = json.loads(arguments) 
+                    command = j["command"]
+                    result = subprocess.run(command, shell=True, capture_output=True, text=True)
+                    messages.append({   
+                        "role": "tool", 
+                        "tool_call_id": tool_call.id, 
+                        "content": result.stdout + result.stderr
                     })
                 else:
                     raise RuntimeError(f"Unknown tool {tool_call.function.name}")
