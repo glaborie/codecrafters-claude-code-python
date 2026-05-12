@@ -59,6 +59,7 @@ def main():
 
         if not chat.choices[0].message.tool_calls:
             print(chat.choices[0].message.content)
+            break
         else:
             for tool_call in chat.choices[0].message.tool_calls:
                 if tool_call.function.name == "Read":
@@ -75,6 +76,8 @@ def main():
                 else:
                     raise RuntimeError(f"Unknown tool {tool_call.function.name}")
 
+        if chat.choices[0].finish_reason == "stop":
+            break
 
 if __name__ == "__main__":
     main()
