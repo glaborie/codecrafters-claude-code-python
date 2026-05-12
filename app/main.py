@@ -95,7 +95,7 @@ def main():
                         "tool_call_id": tool_call.id, 
                         "content": file_contents
                     })
-                if tool_call.function.name == "Write":
+                elif tool_call.function.name == "Write":
                     arguments = tool_call.function.arguments
                     j = json.loads(arguments) 
                     file_path = j["file_path"]
