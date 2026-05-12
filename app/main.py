@@ -36,29 +36,44 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools = [read_file]
-    )
+    messages=[{"role": "user", "content": args.p}],
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+    while True:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools = [read_file]
+        )
 
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
 
-    if not chat.choices[0].message.tool_calls:
-        print(chat.choices[0].message.content)
-    else:
-        for tool_call in chat.choices[0].message.tool_calls:
-            if tool_call.function.name == "Read":
-                arguments = tool_call.function.arguments
-                j = json.loads(arguments) 
-                file_path = j["file_path"]
-                with open(file_path, "r") as f:
-                    file_contents = f.read()
-                print(file_contents)
+        messages.append({
+            "role": "assistant", 
+            "content": chat.choices[0].message.content, 
+            "tool_calls": chat.choices[0].message.tool_calls if chat.choices[0].message.tool_calls else None
+        })
+
+        # You can use print statements as follows for debugging, they'll be visible when running tests.
+        print("Logs from your program will appear here!", file=sys.stderr)
+
+        if not chat.choices[0].message.tool_calls:
+            print(chat.choices[0].message.content)
+        else:
+            for tool_call in chat.choices[0].message.tool_calls:
+                if tool_call.function.name == "Read":
+                    arguments = tool_call.function.arguments
+                    j = json.loads(arguments) 
+                    file_path = j["file_path"]
+                    with open(file_path, "r") as f:
+                        file_contents = f.read()
+                    messages.append({   
+                        "role": "tool", 
+                        "tool_call_id": tool_call.id, 
+                        "content": file_contents
+                    })
+                else:
+                    raise RuntimeError(f"Unknown tool {tool_call.function.name}")
 
 
 if __name__ == "__main__":
