@@ -64,7 +64,7 @@ def main():
         chat = client.chat.completions.create(
             model="anthropic/claude-haiku-4.5",
             messages=messages,
-            tools = [read_file]
+            tools = [read_file, write_file]
         )
 
         if not chat.choices or len(chat.choices) == 0:
