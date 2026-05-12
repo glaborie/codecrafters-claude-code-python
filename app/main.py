@@ -26,6 +26,28 @@ read_file = {
   }
 }
 
+write_file = {
+  "type": "function",
+  "function": {
+    "name": "Write",
+    "description": "Write content to a file",
+    "parameters": {
+      "type": "object",
+      "required": ["file_path", "content"],
+      "properties": {
+        "file_path": {
+          "type": "string",
+          "description": "The path of the file to write to"
+        },
+        "content": {
+          "type": "string",
+          "description": "The content to write to the file"
+        }
+      }
+    }
+  }
+}
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -72,6 +94,18 @@ def main():
                         "role": "tool", 
                         "tool_call_id": tool_call.id, 
                         "content": file_contents
+                    })
+                if tool_call.function.name == "Write":
+                    arguments = tool_call.function.arguments
+                    j = json.loads(arguments) 
+                    file_path = j["file_path"]
+                    content = j["content"]
+                    with open(file_path, "w") as f:
+                        f.write(content)
+                    messages.append({   
+                        "role": "tool", 
+                        "tool_call_id": tool_call.id, 
+                        "content": f"Wrote to {file_path}"
                     })
                 else:
                     raise RuntimeError(f"Unknown tool {tool_call.function.name}")
